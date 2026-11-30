@@ -218,8 +218,8 @@ export class MetadataWorker {
 function parseMetadata(body: Uint8Array): Record<string, unknown> {
   let parsed: unknown;
   try {
-    // Strip a UTF-8 BOM, which some pinning services prepend.
-    parsed = JSON.parse(new TextDecoder().decode(body).replace(/^﻿/, ''));
+    // TextDecoder drops a leading UTF-8 BOM, which some pinning services add.
+    parsed = JSON.parse(new TextDecoder().decode(body));
   } catch (error) {
     throw new MetadataError('metadata is not valid JSON', { retryable: false, cause: error });
   }

@@ -66,7 +66,7 @@ export function decodeDataUri(uri: string): DecodedDataUri {
   const meta = uri.slice('data:'.length, comma).split(';');
   const payload = uri.slice(comma + 1);
   const isBase64 = meta.some((part) => part.toLowerCase() === 'base64');
-  const contentType = meta[0] && meta[0].includes('/') ? meta[0] : 'text/plain';
+  const contentType = meta[0]?.includes('/') ? meta[0] : 'text/plain';
   if (isBase64) return { contentType, body: new Uint8Array(Buffer.from(payload, 'base64')) };
   let text: string;
   try {

@@ -31,10 +31,16 @@ export class ViemTokenUriReader implements TokenUriReader {
         args: [request.tokenId],
       });
     } catch (error) {
-      // A revert (burned token, non-metadata contract) will revert again.
+      // A revert with a reason or custom error (burned token, nonexistent id)
+      // will revert again. viem also maps bare -32603 internal errors to
+      // ContractFunctionRevertedError, so require revert data before giving up.
+      const revert =
+        error instanceof BaseError
+          ? error.walk((e) => e instanceof ContractFunctionRevertedError)
+          : null;
       const reverted =
-        error instanceof BaseError &&
-        error.walk((e) => e instanceof ContractFunctionRevertedError) !== null;
+        revert instanceof ContractFunctionRevertedError &&
+        (revert.data !== undefined || revert.raw !== undefined);
       throw new MetadataError(`reading token URI failed: ${(error as Error).message}`, {
         retryable: !reverted,
         cause: error,

@@ -1,5 +1,5 @@
 import { BlockNotFoundError, type PublicClient } from 'viem';
-import type { BlockHeader, RawLog } from '../types.js';
+import type { BlockHeader, Hex, RawLog } from '../types.js';
 import type { ChainClient, LogQuery } from './client.js';
 
 export interface ViemChainClientOptions {
@@ -25,8 +25,11 @@ export class ViemChainClient implements ChainClient {
   async getBlock(blockNumber: bigint): Promise<BlockHeader | null> {
     try {
       const block = await this.client.getBlock({ blockNumber });
-      if (block.hash === null) return null;
-      return { number: block.number, hash: block.hash, parentHash: block.parentHash };
+      // viem types a mined block's hash as non-null; some nodes still return
+      // null for a block they are about to drop, so check at runtime.
+      const hash = block.hash as Hex | null;
+      if (hash === null) return null;
+      return { number: block.number, hash, parentHash: block.parentHash };
     } catch (error) {
       if (error instanceof BlockNotFoundError) return null;
       throw error;
@@ -44,13 +47,15 @@ export class ViemChainClient implements ChainClient {
     for (const log of logs) {
       // Pending logs have no block yet, and `removed` logs were reorged out
       // (only ever seen on subscriptions, but cheap to guard).
-      if (log.removed || log.blockHash === null || log.blockNumber === null) continue;
+      const blockHash = log.blockHash as Hex | null;
+      const blockNumber = log.blockNumber as bigint | null;
+      if (log.removed || blockHash === null || blockNumber === null) continue;
       out.push({
         address: log.address,
         topics: log.topics,
         data: log.data,
-        blockNumber: log.blockNumber,
-        blockHash: log.blockHash,
+        blockNumber,
+        blockHash,
         transactionHash: log.transactionHash,
         logIndex: log.logIndex,
       });

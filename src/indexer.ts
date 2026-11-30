@@ -274,8 +274,8 @@ export class Indexer {
    * Fetches the headers the batch needs: both ends (to link with the cursor
    * and to record the new cursor hash) and every block still inside the
    * reorg window plus the block at its edge (so a later reorg can be traced
-   * back to a stored common ancestor). Blocks
-   * that are already final when first seen are not fetched one by one.
+   * back to a stored common ancestor). Blocks that are already final when
+   * first seen are not fetched one by one.
    */
   private async fetchHeaders(
     fromBlock: bigint,
